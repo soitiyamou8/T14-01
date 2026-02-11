@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart-Wind-Blade-Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jura:wght@300;500;700&family=Roboto+Mono:wght@300;400&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f8ff; /* Alice Blue */
+            --panel-bg: #ffffff;
+            --text-primary: #2c3e50;
+            --text-secondary: #546e7a;
+            --accent-wind: #00b0ff; /* Sky Blue */
+            --accent-fiber: #00e676; /* FBG Laser Green */
+            --accent-alert: #ff3d00; /* Structural Warning */
+            --border-color: #b0bec5;
+            --code-bg: #263238;
+            --code-text: #80cbc4;
+            
+            --font-display: 'Jura', sans-serif;
+            --font-mono: 'Roboto Mono', monospace;
+            --font-zh: 'Noto Sans TC', sans-serif;
+            
+            --max-width: 960px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-zh);
+            line-height: 2.1;
+            background-image: 
+                linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, transparent 100%),
+                repeating-linear-gradient(0deg, transparent 0px, transparent 1px, rgba(0, 176, 255, 0.03) 1px, rgba(0, 176, 255, 0.03) 40px);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        /* Typography */
+        .syntax-keyword { color: #ff7043; font-weight: bold; }
+        .syntax-function { color: #40c4ff; }
+        .syntax-string { color: #c3e88d; }
+        .syntax-comment { color: #546e7a; font-style: italic; }
+        .syntax-class { color: #ba68c8; }
+
+        .layout {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Nav */
+        .site-nav {
+            padding: 1.5rem 0;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 3px solid var(--accent-wind);
+            display: flex;
+            justify-content: center;
+            box-shadow: 0 5px 20px rgba(0, 176, 255, 0.1);
+        }
+
+        .nav-brand {
+            font-family: var(--font-display);
+            font-size: 1.6rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-brand span { color: var(--accent-wind); font-weight: 700; }
+
+        /* Header */
+        .article-container {
+            width: 100%;
+            max-width: var(--max-width);
+            margin: 6rem auto;
+            padding: 0 2rem;
+        }
+
+        .wind-speed-badge {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: var(--accent-wind);
+            border: 1px solid var(--accent-wind);
+            background: #e1f5fe;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 2rem;
+            font-weight: 600;
+        }
+
+        .article-title {
+            font-family: var(--font-display);
+            font-size: 2.8rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+        }
+
+        .article-subtitle {
+            font-family: var(--font-zh);
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            line-height: 1.8;
+            padding-left: 1.5rem;
+            border-left: 5px solid var(--accent-fiber);
+        }
+
+        /* Content */
+        .content {
+            font-size: 1.15rem;
+            color: #37474f;
+        }
+
+        .content h2 {
+            font-family: var(--font-display);
+            font-size: 1.8rem;
+            color: var(--accent-wind);
+            margin-top: 5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            border-bottom: 2px solid #eceff1;
+            padding-bottom: 1rem;
+        }
+
+        .content h2::before {
+            content: '≋';
+            font-size: 1.5em;
+            color: var(--accent-fiber);
+        }
+
+        .content p {
+            margin-bottom: 2.5rem;
+            text-align: justify;
+            text-justify: inter-ideograph;
+        }
+
+        .content strong {
+            color: #0277bd;
+            font-weight: 600;
+            background: linear-gradient(180deg, transparent 70%, rgba(0, 176, 255, 0.1) 70%);
+        }
+
+        /* Blade Visual */
+        .blade-monitor {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            padding: 3rem;
+            margin: 4rem 0;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 350px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .blade-shape {
+            width: 500px;
+            height: 40px;
+            background: #eceff1;
+            border: 2px solid #cfd8dc;
+            border-radius: 50% 10% 10% 50% / 100% 20% 20% 100%;
+            position: relative;
+            transform: rotate(-10deg);
+        }
+
+        .sensor-node {
+            position: absolute;
+            width: 12px; height: 12px;
+            background: var(--accent-fiber);
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            box-shadow: 0 0 10px var(--accent-fiber);
+            animation: pulse 2s infinite;
+        }
+
+        .sensor-1 { left: 10%; }
+        .sensor-2 { left: 40%; }
+        .sensor-3 { left: 70%; background: var(--accent-alert); box-shadow: 0 0 15px var(--accent-alert); }
+
+        @keyframes pulse {
+            0% { transform: translateY(-50%) scale(1); opacity: 1; }
+            50% { transform: translateY(-50%) scale(1.4); opacity: 0.6; }
+            100% { transform: translateY(-50%) scale(1); opacity: 1; }
+        }
+
+        .fiber-line {
+            position: absolute;
+            top: 50%; left: 0;
+            width: 100%; height: 2px;
+            background: rgba(0, 230, 118, 0.3);
+            z-index: 1;
+        }
+
+        .status-tooltip {
+            position: absolute;
+            top: 20px; right: 20px;
+            background: #fff;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        /* Figures */
+        figure {
+            margin: 5rem 0;
+            background: #fff;
+            border: 1px solid #cfd8dc;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        figure::after {
+            content: 'SPECTRAL ANALYSIS';
+            position: absolute;
+            top: 15px; left: 15px;
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            color: #fff;
+            background: var(--accent-wind);
+            padding: 5px 12px;
+            border-radius: 4px;
+        }
+
+        figure img {
+            width: 100%;
+            height: auto;
+            display: block;
+            opacity: 0.9;
+            filter: contrast(1.05) saturate(1.1);
+        }
+
+        figcaption {
+            padding: 1.2rem;
+            font-family: var(--font-zh);
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            background: #f5f5f5;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        /* Code */
+        .code-block {
+            background: var(--code-bg);
+            border-radius: 8px;
+            margin: 4rem 0;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.9rem;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .code-header {
+            padding: 1rem 1.5rem;
+            background: #1f2a30;
+            color: var(--accent-wind);
+            font-family: var(--font-display);
+            font-weight: 600;
+            border-bottom: 1px solid #37474f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-content {
+            padding: 2rem;
+            overflow-x: auto;
+            color: var(--code-text);
+        }
+
+        /* Footer */
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid #cfd8dc;
+            padding: 5rem 0;
+            background: #ffffff;
+            font-family: var(--font-zh);
+        }
+
+        .footer-content {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 3rem;
+        }
+
+        .footer-col h4 {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+        }
+
+        .footer-col a {
+            display: block;
+            color: var(--text-secondary);
+            text-decoration: none;
+            margin-bottom: 0.8rem;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .footer-col a:hover { color: var(--accent-wind); transform: translateX(3px); }
+
+        /* Cookie Banner */
+        .cookie-banner {
+            position: fixed; bottom: 20px; left: 50%;
+            transform: translateX(-50%) translateY(150%);
+            width: 420px;
+            background: #fff;
+            border-left: 5px solid var(--accent-wind);
+            padding: 1.5rem;
+            z-index: 999;
+            transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+        }
+
+        .cookie-banner.visible { transform: translateX(-50%) translateY(0); }
+        
+        .cookie-title {
+            color: var(--text-primary);
+            font-family: var(--font-display);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .cookie-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.2rem;
+            line-height: 1.5;
+        }
+
+        .cookie-btn {
+            background: var(--text-primary);
+            color: #fff;
+            border: none;
+            padding: 0.6rem 1.5rem;
+            font-family: var(--font-display);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 4px;
+        }
+
+        .cookie-btn:hover { background: var(--accent-wind); }
+
+        @media (max-width: 768px) {
+            .article-title { font-size: 2.2rem; }
+            .footer-content { grid-template-columns: 1fr; gap: 2rem; }
+            .cookie-banner { width: 90%; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="site-nav">
+        <a href="#" class="nav-brand">AERO<span>.SENSE</span></a>
+    </nav>
+
+    <div class="layout">
+        <main class="article-container">
+            <header class="article-header">
+                <span class="wind-speed-badge">WIND SPEED: 12.5 m/s</span>
+                <h1 class="article-title">Smart-Wind-Blade-Monitor</h1>
+                <div class="article-subtitle">
+                    智慧化大型風力發電機組的葉片狀態監控：細分領域內的光纖光柵感測（FBG）、聲發射診斷與葉片疲勞壽命預測模型
+                </div>
+            </header>
+
+            <article class="content">
+                <h2>01 // 巨型葉片的隱形神經：FBG 感測技術</h2>
+                <p>隨著海上風電的單機容量突破 15MW，葉片長度已超過 120 米。這些龐然大物在強風、鹽霧和極端溫差下運行，葉片根部的應力集中和葉尖的顫振（Flutter）是導致結構失效的主要原因。傳統的電阻式應變片難以適應雷擊頻發的惡劣環境，因此，**光纖光柵（Fiber Bragg Grating, FBG）**傳感器成為了葉片的“神經系統”。</p>
+                <p>FBG 利用光在光纖內部的布拉格反射原理，當葉片發生微小形變或溫度變化時，反射光的波長會發生漂移（Wavelength Shift）。通過在葉片的主樑（Spar Cap）和後緣埋入成百上千個 FBG 節點，我們可以實時繪製出葉片的**全場應變雲圖**，監測精度可達微應變（με）級別，且完全抗電磁干擾。</p>
+
+                <div class="blade-monitor">
+                    <div class="fiber-line"></div>
+                    <div class="blade-shape">
+                        <div class="sensor-node sensor-1"></div>
+                        <div class="sensor-node sensor-2"></div>
+                        <div class="sensor-node sensor-3"></div>
+                    </div>
+                    <div class="status-tooltip">
+                        NODE #3 (TIP)<br>
+                        STRAIN: +450 με<br>
+                        STATUS: WARNING
+                    </div>
+                </div>
+
+                <h2>02 // 聽診風的聲音：聲發射無損檢測</h2>
+                <p>除了宏觀的形變，微觀的裂紋擴展同樣致命。**聲發射（Acoustic Emission, AE）**技術就像是用聽診器去聽葉片內部的“聲音”。當複合材料內部的纖維斷裂、基體開裂或分層（Delamination）時，會釋放出瞬態的彈性波。這些高頻信號（通常在 20kHz - 1MHz）攜帶著損傷源的位置和類型信息。</p>
+                <p>通過部署在葉片表面的壓電傳感器陣列，結合**時差定位算法（TDOA）**，系統可以精確定位損傷發生的座標。更進一步，利用機器學習算法分析 AE 信號的頻譜特徵（如峰值頻率、持續時間），我們可以區分是環氧樹脂開裂還是玻璃纖維斷裂，從而實現早期預警。</p>
+
+                <figure>
+                    <img src="https://images.unsplash.com/photo-1466611653911-95081537e5b7?q=80&w=1200&auto=format&fit=crop" alt="Wind Turbine Farm" onerror="this.onerror=null;this.src='https://picsum.photos/1200/600?random=303';">
+                    <figcaption>
+                        FIGURE 1. 北海離岸風電場的運維中心儀表板介面
+                    </figcaption>
+                </figure>
+
+                <h2>03 // 疲勞壽命預測：Miner 線性累積損傷</h2>
+                <p>風機葉片的設計壽命通常為 20-25 年，在其全生命週期中需承受數億次的交變載荷循環。為了評估剩餘壽命，我們採用**Miner 線性累積損傷理論**。該理論假設損傷是可以線性疊加的，當累積損傷度 D 達到 1.0 時，結構發生破壞。</p>
+                <p>結合**雨流計數法（Rainflow Counting）**，我們可以從複雜的隨機風載荷譜中提取出不同幅值的應力循環次數。這不僅幫助運維團隊制定“視情維修”策略，還能優化偏航（Yaw）和變槳（Pitch）控制策略，主動降低極端風況下的載荷水平。</p>
+
+                <h2>04 // 疲勞累積仿真代碼</h2>
+                <p>以下 Python 代碼演示了一個基於 Miner 準則的簡化疲勞壽命估算模型。它處理一組隨機應力循環數據，根據材料的 S-N 曲線（應力-壽命曲線）計算每個循環造成的損傷增量，並輸出總累積損傷。</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span>BladeFatigueSim.py</span>
+                        <span>PYTHON 3.10</span>
+                    </div>
+                    <div class="code-content">
+<pre><span class="syntax-keyword">import</span> numpy <span class="syntax-keyword">as</span> np
+
+<span class="syntax-keyword">class</span> <span class="syntax-class">FatigueModel</span>:
+    <span class="syntax-keyword">def</span> <span class="syntax-function">__init__</span>(self, m, C):
+        <span class="syntax-comment"># S-N Curve parameters: N * S^m = C</span>
+        <span class="syntax-comment"># log(N) = log(C) - m * log(S)</span>
+        self.m = m  <span class="syntax-comment"># Slope of S-N curve (material constant)</span>
+        self.C = C  <span class="syntax-comment"># Intercept</span>
+        self.damage = <span class="syntax-number">0.0</span>
+
+    <span class="syntax-keyword">def</span> <span class="syntax-function">calculate_cycles_to_failure</span>(self, stress_amplitude):
+        <span class="syntax-string">"""Calculate allowed cycles N for a given stress S"""</span>
+        <span class="syntax-keyword">if</span> stress_amplitude <= <span class="syntax-number">0</span>:
+            <span class="syntax-keyword">return</span> float(<span class="syntax-string">'inf'</span>)
+        <span class="syntax-keyword">return</span> self.C / (stress_amplitude ** self.m)
+
+    <span class="syntax-keyword">def</span> <span class="syntax-function">add_stress_cycles</span>(self, stress_amplitude, n_cycles):
+        <span class="syntax-string">"""Apply Miner's Rule: D += n / N"""</span>
+        N_allowed = self.<span class="syntax-function">calculate_cycles_to_failure</span>(stress_amplitude)
+        
+        <span class="syntax-keyword">if</span> N_allowed > <span class="syntax-number">0</span>:
+            damage_increment = n_cycles / N_allowed
+            self.damage += damage_increment
+        
+        <span class="syntax-keyword">return</span> self.damage
+
+<span class="syntax-comment"># Simulation Setup</span>
+<span class="syntax-comment"># Material: Fiberglass Composite</span>
+<span class="syntax-comment"># S-N Curve: m=10, C=1e28 (Simplified values)</span>
+blade_model = <span class="syntax-class">FatigueModel</span>(m=<span class="syntax-number">10</span>, C=<span class="syntax-number">1e28</span>)
+
+<span class="syntax-comment"># Simulated Rainflow Counting Data</span>
+<span class="syntax-comment"># Format: [(Stress_MPa, Cycles), ...]</span>
+load_spectrum = [
+    (<span class="syntax-number">50</span>,  <span class="syntax-number">1000000</span>), <span class="syntax-comment"># Low stress, high cycles</span>
+    (<span class="syntax-number">120</span>, <span class="syntax-number">50000</span>),   <span class="syntax-comment"># Medium stress</span>
+    (<span class="syntax-number">250</span>, <span class="syntax-number">500</span>),     <span class="syntax-comment"># High stress (Storm event)</span>
+    (<span class="syntax-number">300</span>, <span class="syntax-number">10</span>)       <span class="syntax-comment"># Extreme stress (Gust)</span>
+]
+
+<span class="syntax-class">print</span>(<span class="syntax-string">"--- Blade Fatigue Analysis ---"</span>)
+<span class="syntax-keyword">for</span> stress, cycles <span class="syntax-keyword">in</span> load_spectrum:
+    total_d = blade_model.<span class="syntax-function">add_stress_cycles</span>(stress, cycles)
+    N_f = blade_model.<span class="syntax-function">calculate_cycles_to_failure</span>(stress)
+    <span class="syntax-class">print</span>(<span class="syntax-string">f"Stress: {stress} MPa | Cycles: {cycles} | N_allowed: {N_f:.2e}"</span>)
+    <span class="syntax-class">print</span>(<span class="syntax-string">f"  -> Damage Increment: {(cycles/N_f):.6f}"</span>)
+
+<span class="syntax-class">print</span>(<span class="syntax-string">f"\nTotal Cumulative Damage: {blade_model.damage:.6f}"</span>)
+<span class="syntax-class">print</span>(<span class="syntax-string">f"Remaining Life: {(1.0 - blade_model.damage)*100:.2f}%"</span>)
+
+<span class="syntax-keyword">if</span> blade_model.damage >= <span class="syntax-number">1.0</span>:
+    <span class="syntax-class">print</span>(<span class="syntax-string">"CRITICAL: Blade failure predicted!"</span>)
+<span class="syntax-keyword">else</span>:
+    <span class="syntax-class">print</span>(<span class="syntax-string">"STATUS: Blade structure integrity OK."</span>)</pre>
+                    </div>
+                </div>
+
+                <h2>結語：御風而行的智慧</h2>
+                <p>從被動維護到預測性維護，智慧化監控技術正在重塑風電產業的運維模式。通過 FBG 光纖感測與大數據分析的結合，每一片葉片都變成了會“說話”的智能體。這不僅降低了海上風電高昂的運維成本，更保障了綠色能源的穩定輸出，讓我們在追求碳中和的道路上御風而行，行穩致遠。</p>
+            </article>
+        </main>
+    </div>
+
+    <div class="cookie-banner">
+        <div class="cookie-title">
+            <span>⚐</span> WIND DATA LOGGING
+        </div>
+        <div class="cookie-text">
+            System is collecting real-time SCADA data. Cookies are required for predictive maintenance algorithms.
+        </div>
+        <button class="cookie-btn" onclick="acceptCookies()">ALLOW ACCESS</button>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-col">
+                <h4>AERO.SENSE</h4>
+                <a href="#">FBG Sensing</a>
+                <a href="#">Acoustic Emission</a>
+                <a href="#">Fatigue Analysis</a>
+            </div>
+            <div class="footer-col">
+                <h4>Solutions</h4>
+                <a href="#">Offshore Wind</a>
+                <a href="#">Blade Repair</a>
+                <a href="#">Digital Twin</a>
+            </div>
+            <div class="footer-col">
+                <h4>Company & Legal</h4>
+                <a href="about.html">About Us</a>
+                <a href="contact.html">Contact</a>
+                <a href="terms.html">Terms of Service</a>
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="cookie.html">Cookie Policy</a>
+            </div>
+            <div class="footer-col">
+                <h4>Resources</h4>
+                <a href="#">Case Studies</a>
+                <a href="#">Sensor Specs</a>
+                <a href="#">API Docs</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function acceptCookies() {
+            const banner = document.querySelector('.cookie-banner');
+            banner.classList.remove('visible');
+            setTimeout(() => {
+                console.log('SCADA connection established. Monitoring turbine #14.');
+            }, 500);
+            localStorage.setItem('cookiesAccepted_v43', 'true');
+        }
+
+        setTimeout(() => {
+            if (!localStorage.getItem('cookiesAccepted_v43')) {
+                document.querySelector('.cookie-banner').classList.add('visible');
+            }
+        }, 1000);
+
+        (function(){
+            function syncTitle(){
+                var t = document.querySelector('.article-title');
+                if (t) document.title = (t.textContent || '').trim();
+            }
+            syncTitle();
+        })();
+    </script>
+</body>
+</html>
